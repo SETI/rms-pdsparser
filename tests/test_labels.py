@@ -740,3 +740,25 @@ def test_as_dict_old_format() -> None:
 
 
 ##########################################################################################
+
+
+##########################################################################################
+# Comments right after a value
+##########################################################################################
+
+@pytest.mark.parametrize('method', ['strict', 'loose', 'compound', 'fast'])
+def test_comment_right_after_value(method: Method) -> None:
+    label = Pds3Label('A = OFF/* c */\nEND\n', method=method)
+    assert label['A'] == 'OFF'
+
+
+@pytest.mark.parametrize('method', ['loose', 'compound', 'fast'])
+@pytest.mark.parametrize(('content', 'expected'), [
+    ('A = N/A\nEND\n', 'N/A'),
+    ('A = N/A/* c */\nEND\n', 'N/A'),
+    ('A = N/A /* c */\nEND\n', 'N/A'),
+    ('A = (N/A,\n     OFF/* c */\n     )\nEND\n', ['N/A', 'OFF']),
+], ids=['slash', 'slash_then_comment', 'slash_space_comment', 'list'])
+def test_slash_in_unquoted_value(method: Method, content: str, expected: Any) -> None:
+    # A slash belongs to an unquoted value unless it starts a comment
+    assert Pds3Label(content, method=method)['A'] == expected
