@@ -743,7 +743,7 @@ def test_as_dict_old_format() -> None:
 
 
 ##########################################################################################
-# Comments right after a value
+# Comments right after a value; quoted times
 ##########################################################################################
 
 @pytest.mark.parametrize('method', ['strict', 'loose', 'compound', 'fast'])
@@ -762,3 +762,18 @@ def test_comment_right_after_value(method: Method) -> None:
 def test_slash_in_unquoted_value(method: Method, content: str, expected: Any) -> None:
     # A slash belongs to an unquoted value unless it starts a comment
     assert Pds3Label(content, method=method)['A'] == expected
+
+
+@pytest.mark.parametrize('method', ['strict', 'loose', 'compound', 'fast'])
+@pytest.mark.parametrize('value', ['1:32', '1:32:00', '9:05Z'])
+def test_quoted_one_digit_hour_is_text(method: Method, value: str) -> None:
+    # Inside quotes, a time needs a two-character hour; otherwise the value is text
+    label = Pds3Label(f'EDIT_MODE_ID = "{value}"\nEND\n', method=method)
+    assert label['EDIT_MODE_ID'] == value
+
+
+@pytest.mark.parametrize('value', ['"01:32"', '" 1:32"', '"12:30:00"', '"12:30:00.5Z"',
+                                   '"2001-01-01T01:32"', '1:32', '01:32', '9:05Z'])
+def test_fast_reads_times_like_loose(value: str) -> None:
+    content = f'A = {value}\nEND\n'
+    assert Pds3Label(content, method='fast')['A'] == Pds3Label(content, method='loose')['A']
