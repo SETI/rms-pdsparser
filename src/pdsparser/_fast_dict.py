@@ -16,7 +16,11 @@ _BASED_INT = re.compile(r'(\d+)#(\w+)#')
 _DATE_REGEX = r'\d\d\d\d-(?:\d\d\d| \d\d|  \d|[ 01]\d-[ 0123]\d)'
 _TIME_REGEX = r'[ \d]?\d:[ \d]\d(?:|\:[ \d]\d(?:|.\d*))Z?'
 _DATE = re.compile(rf'"?({_DATE_REGEX})"?')
-_TIME = re.compile(rf'"?({_TIME_REGEX})"?')
+# A standalone time in quotes needs a two-character hour, a digit or blank and a digit;
+# "1:32" is text, as the grammars read it. Only an unquoted time may have a one-digit
+# hour (#29).
+_QUOTED_TIME_REGEX = r'[ \d]\d:[ \d]\d(?:|\:[ \d]\d(?:|.\d*))Z?'
+_TIME = re.compile(rf'"({_QUOTED_TIME_REGEX})"|({_TIME_REGEX})')
 _DATE_TIME = re.compile(rf'"?({_DATE_REGEX}T{_TIME_REGEX})"?')
 
 
@@ -133,7 +137,8 @@ def _evaluate(value, recno, name):
         return (value, info)
 
     if match := _TIME.fullmatch(source):
-        text = match.group(1).rstrip('Z').replace(' ', '0')
+        time_text = match.group(1) or match.group(2)    # quoted or unquoted
+        text = time_text.rstrip('Z').replace(' ', '0')
         if text[1] == ':':
             text = '0' + text
         sec = julian.sec_from_iso(text)
@@ -145,9 +150,9 @@ def _evaluate(value, recno, name):
         digits = (-1 if isinstance(second, numbers.Integral)
                   else 6 if microsec % 1000 else 3)
         value = dt.time(hour, minute, isec, microsec)
-        info['type'] = 'utc_time' if match.group(1).endswith('Z') else 'local_time'
+        info['type'] = 'utc_time' if time_text.endswith('Z') else 'local_time'
         info['fmt'] = julian.format_sec(sec, digits=digits)
-        info['source'] = match.group(1)
+        info['source'] = time_text
         return (value, info)
 
     if match := _BASED_INT.fullmatch(value):

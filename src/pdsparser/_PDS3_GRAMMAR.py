@@ -4,9 +4,9 @@
 """Definition of the pyparsing grammars _LABEL and _ALT_LABEL."""
 
 import datetime as dt
-from pyparsing import (alphanums, alphas, CharsNotIn, Combine, hexnums, Literal, nums,
-                       one_of, OneOrMore, Optional, ParserElement, StringEnd, Suppress,
-                       Word, ZeroOrMore)
+from pyparsing import (alphanums, CharsNotIn, Combine, hexnums, Literal, nums,
+                       one_of, OneOrMore, Optional, ParserElement, Regex, StringEnd,
+                       Suppress, Word, ZeroOrMore)
 
 try:
     from ._version import __version__
@@ -539,7 +539,9 @@ _IDENTIFIER = _KEYWORD
 _TEXT_VALUE = _EMPTY_TEXT | _NON_EMPTY_TEXT | _QUOTED_SYMBOL | _IDENTIFIER
 _TEXT_VALUE.set_name('_TEXT_VALUE')
 
-_ALT_IDENTIFIER = Combine(Word(alphas, alphanums + '_/'))
+# A slash may appear inside an unquoted value, as in N/A, but not where it starts a
+# comment: OFF/* comment */ is the value OFF followed by a comment (#28)
+_ALT_IDENTIFIER = Regex(r'[A-Za-z](?:[A-Za-z0-9_]|/(?!\*))*')
 _ALT_TEXT_VALUE = (_EMPTY_TEXT | _NON_EMPTY_TEXT | _QUOTED_SYMBOL | _ALT_IDENTIFIER)
 _ALT_TEXT_VALUE.set_name('_ALT_TEXT_VALUE')
 

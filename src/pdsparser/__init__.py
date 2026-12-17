@@ -215,6 +215,8 @@ Four methods of parsing the label are provided.
   certain common syntax errors. Specifically,
 
   * It allows slashes in file names and in text strings that are not quoted (e.g., 'N/A').
+    A ``/*`` after an unquoted value starts a comment, so ``OFF/* comment */`` is read
+    as ``OFF``.
   * It allows the value of `END_OBJECT` and `END_GROUP` to be absent, as long as they are
     still properly paired with associated `OBJECT` and `GROUP` keywords.
   * It allows time zone expressions, which were disallowed starting in Version 4 of the
